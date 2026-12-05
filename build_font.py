@@ -65,10 +65,10 @@ def add_crown(glyph_name):
     # A small three-point crown with curved shoulders and a diamond finial.
     pen.moveTo((cx-half, y))
     pen.lineTo((cx-half, y+24))
-    pen.curveTo((cx-half+24, y+18), (cx-half+38, y+58), (cx-42, y+68))
+    pen.qCurveTo((cx-half+30, y+30), (cx-42, y+68))
     pen.lineTo((cx, y+112))
     pen.lineTo((cx+42, y+68))
-    pen.curveTo((cx+half-38, y+58), (cx+half-24, y+18), (cx+half, y+24))
+    pen.qCurveTo((cx+half-30, y+30), (cx+half, y+24))
     pen.lineTo((cx+half, y))
     pen.closePath()
     # Fine horizontal band beneath the crown.
