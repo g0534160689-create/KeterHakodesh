@@ -91,7 +91,9 @@ for codepoint, glyph_name in cmap.items():
         add_crown(glyph_name)
 
 if decorated:
-    top = max(glyf[name].yMax for name in decorated if hasattr(glyf[name], "yMax"))
+    for glyph_name in decorated:
+        glyf[glyph_name].recalcBounds(glyf)
+    top = max(glyf[glyph_name].yMax for glyph_name in decorated)
     font["head"].yMax = max(font["head"].yMax, top + 20)
     font["hhea"].ascent = max(font["hhea"].ascent, top + 20)
     if "OS/2" in font:
