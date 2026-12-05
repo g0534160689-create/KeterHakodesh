@@ -31,6 +31,73 @@ names.setName("Keter Hakodesh", 1, 3, 1, 0x409)
 names.setName("Regular", 2, 3, 1, 0x409)
 names.setName("Keter Hakodesh", 4, 3, 1, 0x409)
 names.setName("KeterHakodesh-Regular", 6, 3, 1, 0x409)
+
+# Add a restrained ornamental crown to Hebrew letter outlines.
+# The decoration is part of the glyph itself, not a colored overlay.
+import unicodedata
+from fontTools.pens.ttGlyphPen import TTGlyphPen
+
+glyph_set = font.getGlyphSet()
+cmap = font.getBestCmap()
+glyf = font["glyf"]
+decorated = set()
+
+def add_crown(glyph_name):
+    original = glyf[glyph_name]
+    if original.isComposite():
+        # Drawing through the glyph set resolves composite components safely.
+        pass
+    bounds = original
+    try:
+        bounds.recalcBounds(glyf)
+        x_min, y_min, x_max, y_max = bounds.xMin, bounds.yMin, bounds.xMax, bounds.yMax
+    except Exception:
+        return
+    advance = font["hmtx"].metrics[glyph_name][0]
+    if x_max <= x_min or advance <= 0:
+        return
+    width = min(300, max(150, int((x_max - x_min) * 0.58)))
+    cx = (x_min + x_max) // 2
+    y = y_max + 28
+    half = width // 2
+    pen = TTGlyphPen(glyph_set)
+    glyf[glyph_name].draw(pen, glyph_set)
+    # A small three-point crown with curved shoulders and a diamond finial.
+    pen.moveTo((cx-half, y))
+    pen.lineTo((cx-half, y+24))
+    pen.curveTo((cx-half+24, y+18), (cx-half+38, y+58), (cx-42, y+68))
+    pen.lineTo((cx, y+112))
+    pen.lineTo((cx+42, y+68))
+    pen.curveTo((cx+half-38, y+58), (cx+half-24, y+18), (cx+half, y+24))
+    pen.lineTo((cx+half, y))
+    pen.closePath()
+    # Fine horizontal band beneath the crown.
+    pen.moveTo((cx-half, y-12))
+    pen.lineTo((cx+half, y-12))
+    pen.lineTo((cx+half, y-2))
+    pen.lineTo((cx-half, y-2))
+    pen.closePath()
+    # Central jewel.
+    pen.moveTo((cx, y+128))
+    pen.lineTo((cx+17, y+111))
+    pen.lineTo((cx, y+94))
+    pen.lineTo((cx-17, y+111))
+    pen.closePath()
+    glyf[glyph_name] = pen.glyph()
+    decorated.add(glyph_name)
+
+for codepoint, glyph_name in cmap.items():
+    if 0x0590 <= codepoint <= 0x05FF and unicodedata.category(chr(codepoint)).startswith("L"):
+        add_crown(glyph_name)
+
+if decorated:
+    top = max(glyf[name].yMax for name in decorated if hasattr(glyf[name], "yMax"))
+    font["head"].yMax = max(font["head"].yMax, top + 20)
+    font["hhea"].ascent = max(font["hhea"].ascent, top + 20)
+    if "OS/2" in font:
+        font["OS/2"].sTypoAscender = max(font["OS/2"].sTypoAscender, top + 20)
+        font["OS/2"].usWinAscent = max(font["OS/2"].usWinAscent, top + 20)
+
 font.flavor = None
 ttf = OUT / "KeterHakodesh.ttf"
 font.save(ttf)
