@@ -1,0 +1,36 @@
+name: Build Keter Hakodesh font
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install font tools
+        run: python -m pip install fonttools brotli
+      - name: Build font package
+        run: python build_font.py
+      - name: Upload package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Keter-Hakodesh-Windows
+          path: dist/Keter_Hakodesh_Windows_Font_Package.zip
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $tag = "v1.0.0"
+          gh release view $tag --json tagName 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag dist/Keter_Hakodesh_Windows_Font_Package.zip --title "Keter Hakodesh v1.0.0" --notes "חבילת גופן כתר הקודש להתקנה ב-Windows."
+          } else {
+            gh release upload $tag dist/Keter_Hakodesh_Windows_Font_Package.zip --clobber
+          }
